@@ -1,0 +1,108 @@
+// CIVILIZATION AI MOD
+
+elements.civilized_human = {
+    color: "#f2c38b",
+    category: "life",
+    behavior: behaviors.WANDER,
+    state: "solid",
+
+    properties: {
+        wood: 0,
+        food: 5,
+        role: "worker",
+        leader: false
+    },
+
+    tick: function(pixel) {
+
+        // hunger
+        pixel.food -= 0.01;
+        if(pixel.food <= 0) {
+            deletePixel(pixel.x,pixel.y);
+            return;
+        }
+
+        // gather nearby food
+        for (let dx=-1; dx<=1; dx++) {
+            for (let dy=-1; dy<=1; dy++) {
+
+                let x = pixel.x+dx;
+                let y = pixel.y+dy;
+
+                if(!isEmpty(x,y,true)) {
+                    let target = pixelMap[x][y];
+
+                    if(target.element === "plant") {
+                        deletePixel(x,y);
+                        pixel.food += 3;
+                    }
+
+                    if(target.element === "tree") {
+                        deletePixel(x,y);
+                        pixel.wood += 2;
+                    }
+
+                }
+            }
+        }
+
+        // build houses
+        if(pixel.wood >= 8) {
+
+            let bx = pixel.x + (Math.random()<0.5 ? -1:1);
+            let by = pixel.y;
+
+            if(isEmpty(bx,by)) {
+                createPixel("house",bx,by);
+                pixel.wood -= 8;
+            }
+        }
+
+        // farming
+        if(Math.random() < 0.002) {
+            let fx = pixel.x;
+            let fy = pixel.y + 1;
+
+            if(isEmpty(fx,fy)) {
+                createPixel("farm",fx,fy);
+            }
+        }
+
+        // reproduction
+        if(Math.random() < 0.0008) {
+
+            let nx = pixel.x + (Math.random()<0.5?-1:1);
+            let ny = pixel.y;
+
+            if(isEmpty(nx,ny)) {
+                createPixel("civilized_human",nx,ny);
+            }
+
+        }
+
+        // leader creation
+        if(!pixel.leader && Math.random()<0.0002) {
+            pixel.leader = true;
+            pixel.color = "#ffd700";
+        }
+
+    }
+};
+
+
+elements.house = {
+    color: "#8b5a2b",
+    behavior: behaviors.WALL,
+    category: "structures",
+    state: "solid"
+};
+
+elements.farm = {
+    color: "#7fbf3f",
+    category: "life",
+    behavior: [
+        "XX|CR:plant%2|XX",
+        "XX|XX|XX",
+        "XX|XX|XX"
+    ]
+};
